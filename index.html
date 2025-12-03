@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily RRB Quiz</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body { font-family: sans-serif; background-color: #f0f2f5; margin: 0; padding: 15px; color: #333; }
+        
+        /* हेडर */
+        .header { text-align: center; margin-bottom: 20px; }
+        .header h2 { margin: 0; color: #0088cc; }
+
+        /* लिस्ट स्क्रीन (List Screen) */
+        .quiz-item { 
+            background: white; padding: 15px; margin-bottom: 10px; border-radius: 10px; 
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1); cursor: pointer;
+        }
+        .quiz-item:active { transform: scale(0.98); }
+        .btn-start { background: #e6f3ff; color: #0088cc; padding: 5px 15px; border-radius: 15px; border: none; font-weight: bold;}
+
+        /* क्विज स्क्रीन (Quiz Screen) */
+        .card { background: white; padding: 15px; border-radius: 12px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .question { font-weight: bold; font-size: 16px; margin-bottom: 10px; }
+        .option { display: block; width: 100%; padding: 10px; margin: 5px 0; border: 1px solid #ddd; border-radius: 8px; background: white; text-align: left; }
+        .option.correct { background: #d4edda; border-color: #c3e6cb; }
+        .option.wrong { background: #f8d7da; border-color: #f5c6cb; }
+        .note { margin-top: 10px; background: #fff3cd; padding: 10px; border-radius: 5px; font-size: 14px; display: none; }
+
+        /* बैक बटन */
+        #back-btn { display: none; margin-bottom: 10px; background: none; border: none; color: #0088cc; font-weight: bold; cursor: pointer; }
+        .loader { text-align: center; margin-top: 50px; }
+    </style>
+</head>
+<body>
+
+    <button id="back-btn" onclick="showHome()">← Back</button>
+    <div class="header">
+        <h2 id="page-title">Daily Quizzes</h2>
+    </div>
+
+    <div id="list-screen">
+        <div class="loader">Loading List...</div>
+    </div>
+
+    <div id="quiz-screen" style="display: none;"></div>
+
+    <script>
+        // 👇👇 यहाँ अपना Google Script URL पेस्ट करें 👇👇
+        const API_URL = "https://script.google.com/macros/s/AKfycbzIxD-2s_AmdnljKDT9ET6Guq3vrbv56QDt88l04qx2v3_Z27O1u1VEg047AmaBogGLtw/exec"; 
+
+        const listScreen = document.getElementById('list-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const backBtn = document.getElementById('back-btn');
+        const pageTitle = document.getElementById('page-title');
+
+        // 1. क्विज की लिस्ट लाओ
+        async function loadList() {
+            try {
+                const res = await fetch(API_URL + "?action=list");
+                const data = await res.json();
+                
+                listScreen.innerHTML = "";
+                
+                // उल्टा लूप (ताकि नई तारीख सबसे ऊपर दिखे)
+                data.reverse().forEach(date => {
+                    const div = document.createElement("div");
+                    div.className = "quiz-item";
+                    div.innerHTML = `<span>📅 ${date}</span> <button class="btn-start">Start</button>`;
+                    div.onclick = () => loadQuiz(date);
+                    listScreen.appendChild(div);
+                });
+            } catch (e) {
+                listScreen.innerHTML = "Error loading list.";
+            }
+        }
+
+        // 2. क्विज शुरू करो
+        async function loadQuiz(date) {
+            listScreen.style.display = "none";
+            quizScreen.style.display = "block";
+            backBtn.style.display = "block";
+            pageTitle.innerText = date + " Quiz";
+            quizScreen.innerHTML = '<div class="loader">Loading Questions...</div>';
+
+            try {
+                const res = await fetch(API_URL + "?action=getQuiz&id=" + date);
+                const questions = await res.json();
+                
+                quizScreen.innerHTML = "";
+
+                questions.forEach((q, index) => {
+                    const card = document.createElement("div");
+                    card.className = "card";
+                    
+                    // प्रश्न
+                    const qEl = document.createElement("div");
+                    qEl.className = "question";
+                    qEl.innerText = `Q${index+1}. ${q.q}`;
+                    card.appendChild(qEl);
+
+                    // नोट
+                    const noteEl = document.createElement("div");
+                    noteEl.className = "note";
+                    noteEl.innerHTML = "💡 " + q.note;
+
+                    // ऑप्शन्स
+                    q.a.forEach((opt, i) => {
+                        const btn = document.createElement("button");
+                        btn.className = "option";
+                        btn.innerText = opt;
+                        btn.onclick = () => {
+                            const btns = card.querySelectorAll(".option");
+                            btns.forEach(b => b.disabled = true); // लॉक बटन
+                            
+                            if (i == q.correct) {
+                                btn.classList.add("correct");
+                            } else {
+                                btn.classList.add("wrong");
+                                btns[q.correct].classList.add("correct");
+                            }
+                            noteEl.style.display = "block";
+                        };
+                        card.appendChild(btn);
+                    });
+
+                    card.appendChild(noteEl);
+                    quizScreen.appendChild(card);
+                });
+
+            } catch (e) {
+                quizScreen.innerHTML = "Error loading quiz.";
+            }
+        }
+
+        // 3. होम पर वापस जाओ
+        function showHome() {
+            quizScreen.style.display = "none";
+            listScreen.style.display = "block";
+            backBtn.style.display = "none";
+            pageTitle.innerText = "Daily Quizzes";
+            quizScreen.innerHTML = "";
+        }
+
+        // स्टार्ट
+        loadList();
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.expand();
+    </script>
+</body>
+</html>
