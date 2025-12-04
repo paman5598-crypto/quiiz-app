@@ -3,151 +3,311 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Daily RRB Quiz</title>
+    <title>Daily Quiz App</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        body { font-family: sans-serif; background-color: #f0f2f5; margin: 0; padding: 15px; color: #333; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f4f8; margin: 0; padding: 15px; color: #333; user-select: none; }
         
         /* हेडर */
         .header { text-align: center; margin-bottom: 20px; }
-        .header h2 { margin: 0; color: #0088cc; }
+        .header h2 { margin: 0; color: #2481cc; font-size: 22px; }
 
-        /* लिस्ट स्क्रीन (List Screen) */
+        /* लिस्ट स्क्रीन */
         .quiz-item { 
-            background: white; padding: 15px; margin-bottom: 10px; border-radius: 10px; 
+            background: white; padding: 15px; margin-bottom: 12px; border-radius: 12px; 
             display: flex; justify-content: space-between; align-items: center;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1); cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05); cursor: pointer; border-left: 5px solid #2481cc;
         }
-        .quiz-item:active { transform: scale(0.98); }
-        .btn-start { background: #e6f3ff; color: #0088cc; padding: 5px 15px; border-radius: 15px; border: none; font-weight: bold;}
+        .btn-start { background: #e6f3ff; color: #2481cc; padding: 6px 15px; border-radius: 20px; border: none; font-weight: bold; font-size: 13px;}
 
-        /* क्विज स्क्रीन (Quiz Screen) */
-        .card { background: white; padding: 15px; border-radius: 12px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-        .question { font-weight: bold; font-size: 16px; margin-bottom: 10px; }
-        .option { display: block; width: 100%; padding: 10px; margin: 5px 0; border: 1px solid #ddd; border-radius: 8px; background: white; text-align: left; }
-        .option.correct { background: #d4edda; border-color: #c3e6cb; }
-        .option.wrong { background: #f8d7da; border-color: #f5c6cb; }
-        .note { margin-top: 10px; background: #fff3cd; padding: 10px; border-radius: 5px; font-size: 14px; display: none; }
+        /* टेस्ट स्क्रीन (Test Mode) */
+        .top-bar { display: flex; justify-content: space-between; margin-bottom: 15px; font-weight: bold; color: #555; }
+        .timer-box { background: #ffebee; color: #d32f2f; padding: 5px 10px; border-radius: 8px; display: flex; align-items: center; gap: 5px;}
+        
+        .card { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); animation: fadeIn 0.3s; }
+        .question { font-weight: 600; font-size: 18px; margin-bottom: 20px; line-height: 1.4; }
+        
+        .option { 
+            display: block; width: 100%; padding: 14px; margin: 10px 0; 
+            border: 2px solid #f0f2f5; border-radius: 10px; background: white; 
+            text-align: left; font-size: 15px; cursor: pointer; transition: 0.2s;
+        }
+        .option.selected { border-color: #2481cc; background-color: #f0f9ff; color: #2481cc; font-weight: 600; }
+        
+        /* रिजल्ट स्क्रीन (Result Mode) */
+        .result-box { text-align: center; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .score-circle { width: 100px; height: 100px; background: #2481cc; color: white; border-radius: 50%; line-height: 100px; font-size: 32px; font-weight: bold; margin: 0 auto 20px; }
+        
+        /* रिव्यु (Review) स्टाइल */
+        .review-card { background: white; padding: 15px; margin-bottom: 15px; border-radius: 12px; border: 1px solid #eee; }
+        .review-opt { padding: 8px; border-radius: 6px; margin-top: 5px; font-size: 14px; }
+        .bg-green { background: #d1fae5; color: #065f46; border: 1px solid #34d399; } /* सही */
+        .bg-red { background: #fee2e2; color: #991b1b; border: 1px solid #f87171; } /* गलत */
+        .note { margin-top: 10px; font-size: 13px; color: #555; background: #fff8e1; padding: 10px; border-radius: 6px; }
 
-        /* बैक बटन */
-        #back-btn { display: none; margin-bottom: 10px; background: none; border: none; color: #0088cc; font-weight: bold; cursor: pointer; }
-        .loader { text-align: center; margin-top: 50px; }
+        /* बटन */
+        .btn-main { width: 100%; padding: 12px; background: #2481cc; color: white; border: none; border-radius: 10px; font-size: 16px; margin-top: 15px; cursor: pointer; }
+        .btn-home { background: #555; margin-top: 10px; }
+
+        .loader { text-align: center; margin-top: 50px; color: #888; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     </style>
 </head>
 <body>
 
-    <button id="back-btn" onclick="showHome()">← Back</button>
-    <div class="header">
-        <h2 id="page-title">Daily Quizzes</h2>
+    <div id="home-screen">
+        <div class="header">
+            <h2>Daily Practice</h2>
+            <small style="color:#666">Select a date to start test</small>
+        </div>
+        <div id="quiz-list" class="loader">Loading List...</div>
     </div>
 
-    <div id="list-screen">
-        <div class="loader">Loading List...</div>
+    <div id="test-screen" style="display: none;">
+        <div class="top-bar">
+            <span id="q-counter">Q: 1/20</span>
+            <div class="timer-box">⏳ <span id="timer">15</span>s</div>
+        </div>
+        <div id="question-container"></div>
+        <button id="next-btn" class="btn-main" onclick="nextQuestion()">Skip / Next →</button>
     </div>
 
-    <div id="quiz-screen" style="display: none;"></div>
+    <div id="result-screen" style="display: none;">
+        <div class="result-box">
+            <h3>Test Completed! 🏆</h3>
+            <div class="score-circle" id="final-score">0</div>
+            <p>Your Score</p>
+            <button class="btn-main" onclick="showReview()">View Solutions 📝</button>
+            <button class="btn-main btn-home" onclick="location.reload()">🏠 Home</button>
+        </div>
+    </div>
+
+    <div id="review-screen" style="display: none;">
+        <div class="header"><h3>Solutions</h3></div>
+        <div id="review-container"></div>
+        <button class="btn-main" onclick="location.reload()">🏠 Go Home</button>
+    </div>
 
     <script>
         // 👇👇 यहाँ अपना Google Script URL पेस्ट करें 👇👇
         const API_URL = "https://script.google.com/macros/s/AKfycbzIxD-2s_AmdnljKDT9ET6Guq3vrbv56QDt88l04qx2v3_Z27O1u1VEg047AmaBogGLtw/exec"; 
 
-        const listScreen = document.getElementById('list-screen');
-        const quizScreen = document.getElementById('quiz-screen');
-        const backBtn = document.getElementById('back-btn');
-        const pageTitle = document.getElementById('page-title');
+        // वेरिएबल्स
+        let allQuestions = [];
+        let currentQIndex = 0;
+        let userAnswers = []; // यूजर के जवाब स्टोर करने के लिए
+        let timerInterval;
+        let timeLeft = 15;
+        let score = 0;
 
-        // 1. क्विज की लिस्ट लाओ
+        // एलिमेंट्स
+        const homeScreen = document.getElementById('home-screen');
+        const testScreen = document.getElementById('test-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const reviewScreen = document.getElementById('review-screen');
+        const quizList = document.getElementById('quiz-list');
+
+        // 1. लिस्ट लोड करें
         async function loadList() {
             try {
                 const res = await fetch(API_URL + "?action=list");
                 const data = await res.json();
+                quizList.innerHTML = "";
                 
-                listScreen.innerHTML = "";
-                
-                // उल्टा लूप (ताकि नई तारीख सबसे ऊपर दिखे)
                 data.reverse().forEach(date => {
                     const div = document.createElement("div");
                     div.className = "quiz-item";
-                    div.innerHTML = `<span>📅 ${date}</span> <button class="btn-start">Start</button>`;
-                    div.onclick = () => loadQuiz(date);
-                    listScreen.appendChild(div);
+                    div.innerHTML = `<span>📅 ${date}</span> <button class="btn-start">START</button>`;
+                    div.onclick = () => startTest(date);
+                    quizList.appendChild(div);
                 });
             } catch (e) {
-                listScreen.innerHTML = "Error loading list.";
+                quizList.innerHTML = "List loading failed. Check internet.";
             }
         }
 
-        // 2. क्विज शुरू करो
-        async function loadQuiz(date) {
-            listScreen.style.display = "none";
-            quizScreen.style.display = "block";
-            backBtn.style.display = "block";
-            pageTitle.innerText = date + " Quiz";
-            quizScreen.innerHTML = '<div class="loader">Loading Questions...</div>';
+        // 2. टेस्ट शुरू करें (Fetch Data)
+        async function startTest(date) {
+            homeScreen.style.display = "none";
+            testScreen.style.display = "block";
+            document.getElementById('question-container').innerHTML = '<div class="loader">Loading Questions...</div>';
+            document.getElementById('next-btn').style.display = 'none';
 
             try {
                 const res = await fetch(API_URL + "?action=getQuiz&id=" + date);
-                const questions = await res.json();
+                allQuestions = await res.json();
                 
-                quizScreen.innerHTML = "";
+                if(allQuestions.length === 0) {
+                    alert("No questions found!");
+                    location.reload();
+                    return;
+                }
 
-                questions.forEach((q, index) => {
-                    const card = document.createElement("div");
-                    card.className = "card";
-                    
-                    // प्रश्न
-                    const qEl = document.createElement("div");
-                    qEl.className = "question";
-                    qEl.innerText = `Q${index+1}. ${q.q}`;
-                    card.appendChild(qEl);
-
-                    // नोट
-                    const noteEl = document.createElement("div");
-                    noteEl.className = "note";
-                    noteEl.innerHTML = "💡 " + q.note;
-
-                    // ऑप्शन्स
-                    q.a.forEach((opt, i) => {
-                        const btn = document.createElement("button");
-                        btn.className = "option";
-                        btn.innerText = opt;
-                        btn.onclick = () => {
-                            const btns = card.querySelectorAll(".option");
-                            btns.forEach(b => b.disabled = true); // लॉक बटन
-                            
-                            if (i == q.correct) {
-                                btn.classList.add("correct");
-                            } else {
-                                btn.classList.add("wrong");
-                                btns[q.correct].classList.add("correct");
-                            }
-                            noteEl.style.display = "block";
-                        };
-                        card.appendChild(btn);
-                    });
-
-                    card.appendChild(noteEl);
-                    quizScreen.appendChild(card);
-                });
+                // रीसेट करें
+                currentQIndex = 0;
+                userAnswers = new Array(allQuestions.length).fill(null); // खाली जवाब भरें
+                score = 0;
+                
+                document.getElementById('next-btn').style.display = 'block';
+                loadQuestion();
 
             } catch (e) {
-                quizScreen.innerHTML = "Error loading quiz.";
+                alert("Error loading quiz.");
+                location.reload();
             }
         }
 
-        // 3. होम पर वापस जाओ
-        function showHome() {
-            quizScreen.style.display = "none";
-            listScreen.style.display = "block";
-            backBtn.style.display = "none";
-            pageTitle.innerText = "Daily Quizzes";
-            quizScreen.innerHTML = "";
+        // 3. प्रश्न दिखाएं (Render Question)
+        function loadQuestion() {
+            clearInterval(timerInterval); // पुराना टाइमर रोकें
+            timeLeft = 15; // टाइमर रीसेट
+            updateTimerDisplay();
+
+            const qData = allQuestions[currentQIndex];
+            const container = document.getElementById('question-container');
+            
+            // काउंटर अपडेट
+            document.getElementById('q-counter').innerText = `Q: ${currentQIndex + 1}/${allQuestions.length}`;
+
+            // HTML बनाएं
+            let html = `<div class="card">
+                <div class="question">Q${currentQIndex + 1}. ${qData.q}</div>`;
+            
+            qData.a.forEach((opt, i) => {
+                html += `<button class="option" id="opt-${i}" onclick="selectOption(${i})">${opt}</button>`;
+            });
+            html += `</div>`;
+            container.innerHTML = html;
+
+            // बटन का टेक्स्ट बदलें (आखिरी प्रश्न पर 'Submit')
+            const nextBtn = document.getElementById('next-btn');
+            if (currentQIndex === allQuestions.length - 1) {
+                nextBtn.innerText = "Submit Test ✅";
+                nextBtn.onclick = submitTest; // आखिरी बटन पर सबमिट फंक्शन
+            } else {
+                nextBtn.innerText = "Next Question →";
+                nextBtn.onclick = nextQuestion;
+            }
+
+            startTimer();
+        }
+
+        // 4. टाइमर लॉजिक
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    // टाइम खत्म होने पर अपने आप अगला प्रश्न
+                    if (currentQIndex === allQuestions.length - 1) {
+                        submitTest();
+                    } else {
+                        nextQuestion();
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const timerEl = document.getElementById('timer');
+            timerEl.innerText = timeLeft;
+            // 5 सेकंड से कम पर लाल रंग
+            timerEl.parentElement.style.backgroundColor = timeLeft <= 5 ? '#ffebee' : '#e8f5e9';
+            timerEl.parentElement.style.color = timeLeft <= 5 ? '#d32f2f' : '#2e7d32';
+        }
+
+        // 5. ऑप्शन सेलेक्ट करना
+        window.selectOption = function(index) {
+            // पहले सभी से selection हटाएं
+            document.querySelectorAll('.option').forEach(btn => btn.classList.remove('selected'));
+            // जिस पर क्लिक किया उसे select करें
+            document.getElementById(`opt-${index}`).classList.add('selected');
+            
+            // जवाब सेव करें
+            userAnswers[currentQIndex] = index;
+        }
+
+        // 6. अगला प्रश्न
+        function nextQuestion() {
+            currentQIndex++;
+            loadQuestion();
+        }
+
+        // 7. टेस्ट सबमिट (Calculate Result)
+        function submitTest() {
+            clearInterval(timerInterval);
+            
+            // स्कोर गिनें
+            score = 0;
+            allQuestions.forEach((q, i) => {
+                if (userAnswers[i] === Number(q.correct)) {
+                    score++;
+                }
+            });
+
+            // रिजल्ट स्क्रीन दिखाएं
+            testScreen.style.display = 'none';
+            resultScreen.style.display = 'block';
+            document.getElementById('final-score').innerText = `${score}/${allQuestions.length}`;
+            
+            window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
+        }
+
+        // 8. सलूशन दिखाएं (Review Mode)
+        window.showReview = function() {
+            resultScreen.style.display = 'none';
+            reviewScreen.style.display = 'block';
+            const container = document.getElementById('review-container');
+            container.innerHTML = "";
+
+            allQuestions.forEach((q, i) => {
+                const userAns = userAnswers[i];
+                const correctAns = Number(q.correct);
+                
+                let statusClass = "";
+                let statusIcon = "";
+
+                // कार्ड बनाएं
+                const card = document.createElement('div');
+                card.className = 'review-card';
+                
+                let html = `<div style="font-weight:bold; margin-bottom:10px;">Q${i+1}. ${q.q}</div>`;
+
+                // ऑप्शन्स दिखाएं
+                q.a.forEach((opt, optIndex) => {
+                    let bgClass = "style='background:#f9f9f9'"; // डिफ़ॉल्ट
+                    
+                    // अगर यह सही जवाब है
+                    if (optIndex === correctAns) {
+                        bgClass = "class='review-opt bg-green'"; // हरा
+                    }
+                    // अगर यूजर ने गलत चुना
+                    else if (optIndex === userAns && userAns !== correctAns) {
+                        bgClass = "class='review-opt bg-red'"; // लाल
+                    } 
+                    else {
+                        bgClass = "class='review-opt' style='background:#f4f4f4; color:#aaa'";
+                    }
+
+                    html += `<div ${bgClass}>${opt}</div>`;
+                });
+
+                // नोट (Note)
+                if(q.note) {
+                    html += `<div class="note">💡 <b>Note:</b> ${q.note}</div>`;
+                }
+
+                card.innerHTML = html;
+                container.appendChild(card);
+            });
         }
 
         // स्टार्ट
         loadList();
         window.Telegram.WebApp.ready();
-        window.Telegram.WebApp.expand();
+        window.Telegram.WebApp.expand(); // फुल स्क्रीन
     </script>
 </body>
 </html>
